@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PawScribe - AI 강아지 행동 분석기</title>
+    <meta name="description" content="AI 기반 강아지 행동 및 감정 분석 서비스 - 사진을 업로드하거나 촬영하여 강아지의 마음을 읽어보세요.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --color-primary: #6366f1; /* Indigo */
+            --color-secondary: #ec4899; /* Pink */
+            --color-accent: #10b981; /* Emerald */
+            --color-bg-dark: #0b0f19;
+            --color-card-bg: rgba(17, 24, 39, 0.7);
+            --font-family: 'Outfit', 'Noto Sans KR', sans-serif;
+            --transition-smooth: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            --border-glow: rgba(99, 102, 241, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--color-bg-dark);
+            color: #f3f4f6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated Glowing Background Nodes */
+        .bg-glow-1 {
+            position: absolute;
+            top: 10%;
+            left: 5%;
+            width: 350px;
+            height: 350px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, transparent 70%);
+            z-index: 1;
+            pointer-events: none;
+            animation: floatGlow 12s infinite alternate ease-in-out;
+        }
+
+        .bg-glow-2 {
+            position: absolute;
+            bottom: 10%;
+            right: 5%;
+            width: 450px;
+            height: 450px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(236, 48, 153, 0.12) 0%, transparent 70%);
+            z-index: 1;
+            pointer-events: none;
+            animation: floatGlow 15s infinite alternate-reverse ease-in-out;
+        }
+
+        @keyframes floatGlow {
+            0% { transform: translateY(0) scale(1); }
+            100% { transform: translateY(-40px) scale(1.1); }
+        }
+
+        /* Header */
+        header {
+            position: relative;
+            z-index: 10;
+            padding: 1.5rem 2rem;
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff 40%, rgba(255, 255, 255, 0.7));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-decoration: none;
+        }
+
+        .logo i {
+            background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 1.7rem;
+            filter: drop-shadow(0 0 8px rgba(99, 102, 241, 0.5));
+        }
+
+        .status-badge {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            padding: 0.4rem 0.9rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #a5b4fc;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.1);
+        }
+
+        .status-badge span {
+            width: 8px;
+            height: 8px;
+            background-color: var(--color-accent);
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 8px var(--color-accent);
+            animation: pulse-green 1.5s infinite alternate;
+        }
+
+        @keyframes pulse-green {
+            0% { transform: scale(1); opacity: 0.6; }
+            100% { transform: scale(1.3); opacity: 1; }
+        }
+
+        /* Main Container */
+        .container {
+            position: relative;
+            z-index: 10;
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 1rem 2rem 3rem 2rem;
+            flex-grow: 1;
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 2.5rem;
+        }
+
+        @media (max-width: 968px) {
+            .container {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+        }
+
+        /* Left Side: Media Feed & Controls */
+        .analyzer-card {
+            background: var(--color-card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            padding: 2rem;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            transition: var(--transition-smooth);
+        }
+
+        .analyzer-card:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 25px 60px rgba(99, 102, 241, 0.05);
+        }
+
+        .viewer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .viewer-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .toggle-camera-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            padding: 0.5rem 1rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: var(--transition-smooth);
+        }
+
+        .toggle-camera-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .toggle-camera-btn.active {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: var(--color-primary);
+            color: #a5b4fc;
+        }
+
+        /* Display Screen Area */
+        .screen-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            background: #06080e;
+            border-radius: 18px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.8);
+        }
+
+        .screen-wrapper img, .screen-wrapper video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        #cameraStream {
+            opacity: 0;
+            pointer-events: none;
+            transform: scaleX(-1); /* mirror effect */
+        }
+
+        #cameraStream.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #previewImage.fade-out {
+            opacity: 0.3;
+        }
+
+        /* Overlay Laser Line Animation */
+        .scanner-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+            pointer-events: none;
+            display: none;
+        }
+
+        .scanner-line {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(to right, transparent, var(--color-primary), var(--color-secondary), var(--color-primary), transparent);
+            box-shadow: 0 0 15px var(--color-primary), 0 0 8px var(--color-secondary);
+            animation: scanAnimation 2s infinite ease-in-out;
+        }
+
+        .scanner-mesh {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(99, 102, 241, 0.03) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(99, 102, 241, 0.03) 1px, transparent 1px);
+            background-size: 20px 20px;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .screen-wrapper.scanning .scanner-overlay {
+            display: block;
+        }
+
+        .screen-wrapper.scanning .scanner-mesh {
+            opacity: 1;
+        }
+
+        @keyframes scanAnimation {
+            0% { top: 0%; }
+            50% { top: 100%; }
+            100% { top: 0%; }
+        }
+
+        /* Action Buttons Area */
+        .controls-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        @media (max-width: 480px) {
+            .controls-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .btn {
+            padding: 1rem 1.5rem;
+            border-radius: 14px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            transition: var(--transition-smooth);
+            outline: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+            border: none;
+            color: #ffffff;
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.25);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 25px rgba(99, 102, 241, 0.4), 0 0 15px rgba(236, 72, 153, 0.3);
+        }
+
+        .btn-primary:active {
+            transform: translateY(1px);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #f3f4f6;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        /* Right Side: Analysis Results */
+        .result-card {
+            background: var(--color-card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            padding: 2rem;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            transition: var(--transition-smooth);
+            height: fit-content;
+        }
+
+        .result-header {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 1rem;
+        }
+
+        .result-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .result-subtitle {
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        /* Status States */
+        .status-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem 1rem;
+            text-align: center;
+            gap: 1rem;
+        }
+
+        .status-icon {
+            font-size: 3rem;
+            color: rgba(255, 255, 255, 0.15);
+            animation: pulseSlow 2s infinite alternate ease-in-out;
+        }
+
+        @keyframes pulseSlow {
+            0% { transform: scale(1); opacity: 0.5; }
+            100% { transform: scale(1.1); opacity: 0.9; }
+        }
+
+        .loader-spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(255, 255, 255, 0.05);
+            border-top: 3px solid var(--color-primary);
+            border-right: 3px solid var(--color-secondary);
+            border-radius: 50%;
+            animation: spin 1s infinite linear;
+            display: none;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .status-text {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        /* Detailed Results Panel */
+        .detailed-results {
+            display: none; /* Shown dynamically */
+            flex-direction: column;
+            gap: 1.5rem;
+            animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Behavior Tag */
+        .behavior-badge {
+            align-self: flex-start;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(236, 72, 153, 0.2));
+            border: 1px solid rgba(99, 102, 241, 0.4);
+            padding: 0.5rem 1rem;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 1rem;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Gauge Bar */
+        .metric-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .metric-label-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-name {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .metric-value {
+            color: var(--color-secondary);
+        }
+
+        .gauge-bg {
+            height: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .gauge-bar {
+            height: 100%;
+            width: 0;
+            background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
+            border-radius: 5px;
+            transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            box-shadow: 0 0 10px rgba(236, 72, 153, 0.5);
+        }
+
+        /* Explanation Box */
+        .info-box {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 1.25rem;
+        }
+
+        .info-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #a5b4fc;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .info-text {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: rgba(255, 255, 255, 0.8);
+            word-break: keep-all;
+        }
+
+        /* Tip Box */
+        .tip-box {
+            background: rgba(16, 185, 129, 0.05);
+            border: 1px solid rgba(16, 185, 129, 0.15);
+            border-radius: 16px;
+            padding: 1.25rem;
+        }
+
+        .tip-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--color-accent);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .tip-text {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: rgba(255, 255, 255, 0.8);
+            word-break: keep-all;
+        }
+
+        /* Floating Info Footer */
+        footer {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            padding: 2rem;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.3);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* Web camera indicator */
+        .video-indicator {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            background: rgba(239, 68, 68, 0.85);
+            color: white;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            display: none;
+            align-items: center;
+            gap: 0.4rem;
+            z-index: 15;
+            box-shadow: 0 4px 10px rgba(239, 68, 68, 0.3);
+        }
+
+        .video-indicator span {
+            width: 6px;
+            height: 6px;
+            background-color: white;
+            border-radius: 50%;
+            animation: pulse-red 1s infinite alternate;
+        }
+
+        @keyframes pulse-red {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            100% { transform: scale(1.2); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Elements -->
+    <div class="bg-glow-1"></div>
+    <div class="bg-glow-2"></div>
+
+    <!-- Header Navigation -->
+    <header>
+        <a href="#" class="logo">
+            <i class="fa-solid fa-paw"></i> PawScribe
+        </a>
+        <div class="status-badge">
+            <span></span> AI 분석 서버 온라인
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="container">
+        
+        <!-- Left Column: Media feed & inputs -->
+        <section class="analyzer-card">
+            <div class="viewer-header">
+                <h2 class="viewer-title">분석 대상 강아지</h2>
+                <button id="toggleCameraBtn" class="toggle-camera-btn">
+                    <i class="fa-solid fa-camera"></i> <span>실시간 카메라 켜기</span>
+                </button>
+            </div>
+
+            <!-- Display Area -->
+            <div class="screen-wrapper" id="screenWrapper">
+                <!-- Live Video Stream -->
+                <video id="cameraStream" autoplay playsinline muted></video>
+                
+                <!-- Live indicator -->
+                <div class="video-indicator" id="videoIndicator">
+                    <span></span> LIVE
+                </div>
+
+                <!-- Static preview image (Default or uploaded) -->
+                <img id="previewImage" src="dog_behavior_main.jpg" alt="분석할 강아지 사진">
+
+                <!-- Neon Scanning Line Overlay -->
+                <div class="scanner-overlay">
+                    <div class="scanner-mesh"></div>
+                    <div class="scanner-line"></div>
+                </div>
+            </div>
+
+            <!-- Upload & Trigger Controls -->
+            <div class="controls-row">
+                <button class="btn btn-secondary" onclick="triggerFileUpload()">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> 사진 업로드
+                </button>
+                <input type="file" id="fileInput" accept="image/*" onchange="handleFileSelect(event)">
+                
+                <button class="btn btn-primary" id="analyzeBtn" onclick="runAnalysis()">
+                    <i class="fa-solid fa-brain"></i> 행동 분석하기
+                </button>
+            </div>
+        </section>
+
+        <!-- Right Column: Analysis Output -->
+        <section class="result-card">
+            <div class="result-header">
+                <h2 class="result-title">실시간 행동 분석 결과</h2>
+                <p class="result-subtitle">강아지의 사진 또는 영상을 업로드한 뒤 분석을 시작하세요.</p>
+            </div>
+
+            <!-- Initial / Loading Status -->
+            <div class="status-container" id="statusContainer">
+                <i class="fa-solid fa-magnifying-glass-chart status-icon" id="statusIcon"></i>
+                <div class="loader-spinner" id="loaderSpinner"></div>
+                <p class="status-text" id="statusText">사진 분석을 대기하고 있습니다.</p>
+            </div>
+
+            <!-- Output Details -->
+            <div class="detailed-results" id="detailedResults">
+                <!-- Behavior Tag -->
+                <div class="metric-container">
+                    <span class="input-label" style="font-size: 0.8rem; font-weight: 600; color: rgba(255,255,255,0.5); text-transform: uppercase;">감지된 행동 패턴</span>
+                    <div class="behavior-badge" id="detectedBehavior">
+                        <i class="fa-solid fa-head-side-cough"></i> 머리 갸우뚱하기 (Head Tilt)
+                    </div>
+                </div>
+
+                <!-- Reliability Metric -->
+                <div class="metric-container">
+                    <div class="metric-label-row">
+                        <span class="metric-name">감정 신뢰도</span>
+                        <span class="metric-value" id="emotionConfidence">호기심 가득함 (92%)</span>
+                    </div>
+                    <div class="gauge-bg">
+                        <div class="gauge-bar" id="gaugeBar"></div>
+                    </div>
+                </div>
+
+                <!-- Explanation Box -->
+                <div class="info-box">
+                    <h3 class="info-title">
+                        <i class="fa-solid fa-book-open"></i> 행동 의미 해석
+                    </h3>
+                    <p class="info-text" id="behaviorMeaning">
+                        강아지가 머리를 갸우뚱하는 것은 당신이 내는 소리에 강한 흥미와 주의를 기울이고 있음을 나타냅니다. 소리를 더 정확하게 듣기 위해 귓바퀴의 각도를 맞추는 행동이기도 합니다.
+                    </p>
+                </div>
+
+                <!-- Expert Tip Box -->
+                <div class="tip-box">
+                    <h3 class="tip-title">
+                        <i class="fa-regular fa-lightbulb"></i> 훈련사 팁
+                    </h3>
+                    <p class="tip-text" id="behaviorTip">
+                        강아지가 갸우뚱할 때 부드럽고 칭찬하는 목소리로 교감해주면 강아지에게 정서적인 안정감을 주며 소통 능력이 촉진됩니다!
+                    </p>
+                </div>
+            </div>
+        </section>
+        
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        &copy; 2026 PawScribe. AI Dog Behavior Analysis Simulator. Powered by Advanced Vision.
+    </footer>
+
+    <!-- Interactive Logic -->
+    <script>
+        // DOM Elements
+        const toggleCameraBtn = document.getElementById('toggleCameraBtn');
+        const cameraStream = document.getElementById('cameraStream');
+        const previewImage = document.getElementById('previewImage');
+        const screenWrapper = document.getElementById('screenWrapper');
+        const videoIndicator = document.getElementById('videoIndicator');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const fileInput = document.getElementById('fileInput');
+
+        const statusContainer = document.getElementById('statusContainer');
+        const statusIcon = document.getElementById('statusIcon');
+        const loaderSpinner = document.getElementById('loaderSpinner');
+        const statusText = document.getElementById('statusText');
+        
+        const detailedResults = document.getElementById('detailedResults');
+        const detectedBehavior = document.getElementById('detectedBehavior');
+        const emotionConfidence = document.getElementById('emotionConfidence');
+        const gaugeBar = document.getElementById('gaugeBar');
+        const behaviorMeaning = document.getElementById('behaviorMeaning');
+        const behaviorTip = document.getElementById('behaviorTip');
+
+        // State Variables
+        let isCameraOn = false;
+        let stream = null;
+        let selectedImageSrc = 'dog_behavior_main.jpg'; // default image
+
+        // Behavior database for mockup dynamic analysis
+        const behaviorsData = [
+            {
+                behavior: '머리 갸우뚱하기 (Head Tilt)',
+                icon: 'fa-head-side-virus',
+                emotion: '호기심 가득함',
+                confidence: 94,
+                meaning: '강아지가 머리를 한쪽으로 갸우뚱하는 것은 당신이 내는 재미있는 소리나 말에 강하게 집중하고 있음을 뜻합니다. 귀의 평형감각을 유지하며 목소리를 다각도에서 듣고자 조율하는 사랑스러운 행동입니다.',
+                tip: '이때 부드럽고 높은 톤의 목소리로 강아지의 이름을 불러주면 신뢰관계 및 주의 집중력이 훨씬 높아집니다.'
+            },
+            {
+                behavior: '꼬리 크게 흔들기 (Tail Wagging)',
+                icon: 'fa-dog',
+                emotion: '매우 행복하고 반가움',
+                confidence: 97,
+                meaning: '꼬리가 엉덩이까지 함께 좌우로 리드미컬하게 흔들리는 것은 극도의 반가움과 긍정적인 흥분을 의미합니다. 당신과의 교감을 아주 기분 좋게 긍정적으로 받아들이고 있는 상황입니다.',
+                tip: '같은 텐션으로 가볍게 머리를 쓰다듬어주거나 간식 놀이를 연계하여 즐거운 감정을 더욱 지속시켜 주세요.'
+            },
+            {
+                behavior: '배 보여주고 눕기 (Belly Up)',
+                icon: 'fa-shield-dog',
+                emotion: '완전한 신뢰와 안전함',
+                confidence: 99,
+                meaning: '가장 연약한 부위인 배를 드러내는 자세는 주변 환경과 보호자를 완전히 신뢰하고 편안하게 느끼고 있음을 뜻합니다. 아무 걱정 없이 어리광을 피우거나 휴식을 취하는 시그널입니다.',
+                tip: '강제로 안아 올리거나 격하게 만지기보다는, 가볍게 가슴이나 배 주변을 부드럽게 쓸어주며 편안함을 유도하는 게 좋습니다.'
+            },
+            {
+                behavior: '코 핥기 (Lip Licking)',
+                icon: 'fa-face-laugh-beam',
+                emotion: '긴장 상태 / 부드러운 진정',
+                confidence: 88,
+                meaning: '강아지가 혀를 낼름거리며 코를 핥는 행위(칼밍 시그널)는 스스로의 긴장을 풀거나, 상대방에게 적대감이 없으니 나를 안심시켜 달라는 부드러운 의사 표현입니다.',
+                tip: '강아지가 긴장하고 있을 수 있으니 너무 과한 시선 집중이나 큰 소리를 피하고, 눈을 천천히 깜빡여 부드러운 눈빛을 보내며 시간을 다소 주시는 것이 좋습니다.'
+            },
+            {
+                behavior: '플레이 바우 (Play Bow)',
+                icon: 'fa-baseball',
+                emotion: '신나게 놀고 싶음',
+                confidence: 95,
+                meaning: '앞발을 낮추고 엉덩이를 번쩍 들어 올리는 자세는 "나랑 지금 당장 놀자!"라는 즐거운 놀이 제안 시그널입니다. 에너지가 활발하게 차올라 상호작용할 준비가 완료되었음을 뜻합니다.',
+                tip: '장난감이나 공을 던져주거나, 가볍게 추격 놀이를 시작해주면 반려견의 스트레스 해소에 아주 탁월합니다.'
+            }
+        ];
+
+        // 1. Camera Handling
+        toggleCameraBtn.addEventListener('click', async () => {
+            if (!isCameraOn) {
+                // Turn Camera On
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: { width: 640, height: 480, facingMode: 'user' }
+                    });
+                    cameraStream.srcObject = stream;
+                    cameraStream.classList.add('active');
+                    previewImage.classList.add('fade-out');
+                    videoIndicator.style.display = 'flex';
+                    
+                    isCameraOn = true;
+                    toggleCameraBtn.classList.add('active');
+                    toggleCameraBtn.querySelector('span').innerText = '실시간 카메라 끄기';
+                } catch (err) {
+                    console.error('Camera access error:', err);
+                    alert('카메라 접근 권한이 없거나 카메라 기기를 찾을 수 없습니다. 파일 업로드 기능을 이용해 주세요.');
+                }
+            } else {
+                // Turn Camera Off
+                stopCamera();
+            }
+        });
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+            cameraStream.srcObject = null;
+            cameraStream.classList.remove('active');
+            previewImage.classList.remove('fade-out');
+            videoIndicator.style.display = 'none';
+            
+            isCameraOn = false;
+            toggleCameraBtn.classList.remove('active');
+            toggleCameraBtn.querySelector('span').innerText = '실시간 카메라 켜기';
+        }
+
+        // 2. File Upload Handling
+        function triggerFileUpload() {
+            // If camera is on, stop it to let user see upload preview
+            if (isCameraOn) {
+                stopCamera();
+            }
+            fileInput.click();
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    selectedImageSrc = e.target.result;
+                    previewImage.src = selectedImageSrc;
+                    previewImage.classList.remove('fade-out');
+                    
+                    // Reset results container to stand-by
+                    detailedResults.style.display = 'none';
+                    statusContainer.style.display = 'flex';
+                    statusIcon.style.display = 'block';
+                    statusText.innerText = '새 사진을 분석할 준비가 되었습니다. 분석하기 버튼을 클릭하세요!';
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // 3. Simulated Analysis Run
+        function runAnalysis() {
+            // Disable analysis button during scan
+            analyzeBtn.disabled = true;
+            
+            // Screen scan effect activation
+            screenWrapper.classList.add('scanning');
+
+            // Reset UI state to "Analyzing..."
+            detailedResults.style.display = 'none';
+            statusContainer.style.display = 'flex';
+            statusIcon.style.display = 'none';
+            loaderSpinner.style.display = 'block';
+            
+            // Step-by-step progress text simulation
+            const progressTexts = [
+                '이미지 노이즈 필터링 중...',
+                '강아지 객체 부위별 랜드마크 감지 중...',
+                '행동 시그널 분류 모델 가동 중...',
+                '신뢰도 보정 완료!'
+            ];
+            
+            let progressStep = 0;
+            statusText.innerText = progressTexts[0];
+            
+            const textInterval = setInterval(() => {
+                progressStep++;
+                if (progressStep < progressTexts.length) {
+                    statusText.innerText = progressTexts[progressStep];
+                }
+            }, 600);
+
+            // Capture snapshot if camera is active
+            if (isCameraOn && stream) {
+                const canvas = document.createElement('canvas');
+                canvas.width = cameraStream.videoWidth || 640;
+                canvas.height = cameraStream.videoHeight || 480;
+                const ctx = canvas.getContext('2d');
+                
+                // Mirror capture
+                ctx.translate(canvas.width, 0);
+                ctx.scale(-1, 1);
+                ctx.drawImage(cameraStream, 0, 0, canvas.width, canvas.height);
+                
+                selectedImageSrc = canvas.toDataURL('image/jpeg');
+                previewImage.src = selectedImageSrc;
+                
+                // Turn off camera back to static preview
+                stopCamera();
+            }
+
+            // Finish analysis and update UI
+            setTimeout(() => {
+                clearInterval(textInterval);
+                screenWrapper.classList.remove('scanning');
+                
+                // Hide loader
+                loaderSpinner.style.display = 'none';
+                statusContainer.style.display = 'none';
+                
+                // Display results
+                detailedResults.style.display = 'flex';
+                
+                // Select random behavior result
+                // (Always make head tilt preferred if it is the default image, otherwise fully random)
+                let selectedBehaviorData;
+                if (selectedImageSrc === 'dog_behavior_main.jpg') {
+                    // default image gets head tilt
+                    selectedBehaviorData = behaviorsData[0];
+                } else {
+                    // random selection
+                    const randomIndex = Math.floor(Math.random() * behaviorsData.length);
+                    selectedBehaviorData = behaviorsData[randomIndex];
+                }
+
+                // Render result text
+                detectedBehavior.innerHTML = `<i class="fa-solid ${selectedBehaviorData.icon}"></i> ${selectedBehaviorData.behavior}`;
+                emotionConfidence.innerText = `${selectedBehaviorData.emotion} (${selectedBehaviorData.confidence}%)`;
+                behaviorMeaning.innerText = selectedBehaviorData.meaning;
+                behaviorTip.innerText = selectedBehaviorData.tip;
+
+                // Animate gauge bar width
+                gaugeBar.style.width = '0%';
+                setTimeout(() => {
+                    gaugeBar.style.width = `${selectedBehaviorData.confidence}%`;
+                }, 100);
+
+                // Enable button again
+                analyzeBtn.disabled = false;
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
